@@ -1,0 +1,2 @@
+# Languages
+Available as **draft, unreviewed**: English, Tamil, Hindi, Korean, Arabic (right to left). Country names follow the chosen language through the browser. Missing text falls back to English. `tools/translate_locales.py` can draft about 50 more with Amazon Translate (needs AWS, not run). Safety text must be reviewed by a native speaker before real use. No language other than English is verified.

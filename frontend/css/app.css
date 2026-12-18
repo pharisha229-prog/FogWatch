@@ -1,0 +1,37 @@
+:root{--navy:#10294a;--fog:#e8edf1;--ink:#17202b}
+*{box-sizing:border-box}
+body{margin:0;font:1rem/1.5 Overpass,system-ui,sans-serif;background:var(--fog);color:var(--ink)}
+header{background:linear-gradient(var(--navy) 35%,#8294a8);color:#fff;padding:2rem 1rem 3rem}
+h1{font-size:clamp(3rem,10vw,6rem);font-weight:900;margin:0;line-height:1}
+header p{margin:.5rem 0 0;font-weight:700}
+main{display:grid;gap:1rem;padding:1rem;max-width:75rem;margin:auto}
+form,#results{background:#fff;padding:1rem;border-radius:.5rem}
+label{display:block;margin-bottom:.75rem;font-weight:700}
+input,select{display:block;width:100%;padding:.6rem;font:inherit;border:1px solid #667;border-radius:.25rem}
+.check input{display:inline;width:auto}
+button{font:inherit;font-weight:700;background:var(--navy);color:#fff;border:2px solid var(--navy);border-radius:.25rem;padding:.6rem 1rem;cursor:pointer}
+button:disabled{opacity:.6}
+button[aria-pressed=false]{background:#fff;color:var(--navy)}
+:focus-visible{outline:3px solid #d97900;outline-offset:2px}
+header select{width:auto;float:inline-end}
+#map{min-height:24rem;border-radius:.5rem}
+#strip{display:flex;height:1.25rem}
+#segments{padding:0;list-style:none}
+#segments li{border-inline-start:.6rem solid;padding:.25rem .75rem;margin-bottom:.75rem}
+footer{padding:1rem;font-size:.85rem;text-align:center}
+@media(min-width:50rem){main{grid-template-columns:22rem 1fr}#results{grid-column:1/-1}}
+
+header{text-align:center;background:linear-gradient(160deg,#081a33,#1d4e89 60%,#9fb6cc)}
+form,#results{border-radius:1rem;box-shadow:0 8px 24px #10294a22}
+#map{border-radius:1rem;box-shadow:0 8px 24px #10294a22}
+#charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem;margin:1rem 0}
+.card{border:1px solid #d5dde6;border-radius:1rem;padding:1rem;background:#f8fafc}
+.card h3{margin:0 0 .75rem;font-size:1rem}
+.pie{width:9rem;aspect-ratio:1;border-radius:50%;margin:auto}
+.bars{display:flex;align-items:flex-end;gap:2px;height:10rem;direction:ltr;overflow-x:auto}
+.bars div{flex:1;min-width:1.6rem;text-align:center;font-size:.7rem}
+.bars i{display:block;background:#2f6fb0;border-radius:.25rem .25rem 0 0}
+summary{cursor:pointer}
+
+#account{grid-column:1/-1}
+#account li{margin-bottom:.5rem}

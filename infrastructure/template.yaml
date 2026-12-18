@@ -1,0 +1,100 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  AllowedOrigin: {Type: String, Default: "http://localhost:8000"}
+  OrsKeyParameter: {Type: String, Default: fogwatch/ors-api-key, Description: No leading slash}
+Resources:
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowMethods: [GET, POST, DELETE]
+        AllowHeaders: [content-type, authorization]
+      Auth:
+        Authorizers:
+          Cognito:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+              audience: [!Ref UserPoolClient]
+      DefaultRouteSettings: {ThrottlingRateLimit: 2, ThrottlingBurstLimit: 5}
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: fogwatch-users
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy: {MinimumLength: 10, RequireLowercase: true, RequireUppercase: true, RequireNumbers: true, RequireSymbols: false}
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+  SavedTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: fogwatch-saved-routes
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification: {SSEEnabled: true}
+      AttributeDefinitions: [{AttributeName: userId, AttributeType: S}, {AttributeName: routeId, AttributeType: S}]
+      KeySchema: [{AttributeName: userId, KeyType: HASH}, {AttributeName: routeId, KeyType: RANGE}]
+  HistoryTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: fogwatch-history
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification: {SSEEnabled: true}
+      AttributeDefinitions: [{AttributeName: userId, AttributeType: S}, {AttributeName: historyId, AttributeType: S}]
+      KeySchema: [{AttributeName: userId, KeyType: HASH}, {AttributeName: historyId, KeyType: RANGE}]
+      TimeToLiveSpecification: {AttributeName: expiresAt, Enabled: true}
+  MeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: fogwatch-me
+      CodeUri: ../backend
+      Handler: functions.me.handler
+      Runtime: python3.13
+      Timeout: 10
+      Environment:
+        Variables: {SAVED_TABLE: !Ref SavedTable, HISTORY_TABLE: !Ref HistoryTable}
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref SavedTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref HistoryTable}
+      Events:
+        Save: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /routes/save, Method: POST, Auth: {Authorizer: Cognito}}}
+        Saved: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /routes/saved, Method: GET, Auth: {Authorizer: Cognito}}}
+        History: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /routes/history, Method: GET, Auth: {Authorizer: Cognito}}}
+        Record: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /routes/history, Method: POST, Auth: {Authorizer: Cognito}}}
+        Delete: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: "/routes/{routeId}", Method: DELETE, Auth: {Authorizer: Cognito}}}
+  RouteFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: fogwatch-routes
+      CodeUri: ../backend
+      Handler: functions.api.handler
+      Runtime: python3.13
+      Timeout: 29
+      MemorySize: 256
+      Environment:
+        Variables:
+          ORS_KEY_PARAM: !Sub "/${OrsKeyParameter}"
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${OrsKeyParameter}"
+      Events:
+        Search:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /routes/search, Method: POST}
+        Analyze:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /routes/analyze, Method: POST}
+Outputs:
+  UserPoolId: {Value: !Ref UserPool}
+  UserPoolClientId: {Value: !Ref UserPoolClient}
+  ApiUrl:
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
