@@ -1,5 +1,6 @@
-# FogWatch
-*See the Road. Know the Risk. Travel Safer.*
+FogWatch
+🌐 LIVE DEMO – Open FogWatch Website
+See the Road. Know the Risk. Travel Safer.
 
 FogWatch shows the **forecast** visibility along a road route, so travellers can see where fog may reduce visibility before they leave.
 
